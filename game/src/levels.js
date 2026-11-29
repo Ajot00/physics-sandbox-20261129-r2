@@ -56,8 +56,8 @@ function buildBanks(scene, gap, deckY) {
   scene.gapEnd = 5 + gap;
   scene.deckY = deckY;
   scene.floorY = deckY + 6.2;
-  scene.startX = 2.2;
-  scene.endX = scene.gapEnd + 2.4;
+  scene.startX = scene.gapStart - 1.7;
+  scene.endX = scene.gapEnd + 1.35;
   createJoint(truss, scene.gapStart, deckY, true, 'west bank');
   createJoint(truss, scene.gapEnd, deckY, true, 'east bank');
   createJoint(truss, scene.gapStart, deckY + 2.5, true, 'west shelf');
@@ -71,13 +71,16 @@ function buildBanks(scene, gap, deckY) {
 // Adds deterministic fixed road joints across a deck.
 function buildRoadDeck(scene, spacing = 2) {
   const { truss, gapStart, gapEnd, deckY } = scene;
-  const joints = [truss.joints[0]];
+  const approachWest = createJoint(truss, gapStart - 2, deckY, true, 'west approach');
+  const joints = [approachWest, truss.joints[0]];
   const segments = Math.ceil((gapEnd - gapStart) / spacing);
   for (let index = 1; index < segments; index += 1) {
     const x = gapStart + (gapEnd - gapStart) * index / segments;
     joints.push(createJoint(truss, x, deckY, false, 'deck'));
   }
   joints.push(truss.joints[1]);
+  const approachEast = createJoint(truss, gapEnd + 2, deckY, true, 'east approach');
+  joints.push(approachEast);
   for (let index = 0; index < joints.length - 1; index += 1) {
     addMember(truss, joints[index], joints[index + 1], 'road', { kind: 'deck' });
   }
@@ -194,8 +197,8 @@ export function buildFreeBuildScene(seed = 7) {
   scene.gapEnd = 25;
   scene.deckY = 9;
   scene.floorY = 15.4;
-  scene.startX = 2.2;
-  scene.endX = 27.5;
+  scene.startX = 3.2;
+  scene.endX = 26.5;
   createJoint(scene.truss, scene.gapStart, scene.deckY, true, 'rock pier');
   createJoint(scene.truss, scene.gapEnd, scene.deckY, true, 'rock pier');
   createJoint(scene.truss, scene.gapStart, scene.deckY + 2.5, true, 'ledge');
