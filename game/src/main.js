@@ -198,7 +198,7 @@ function checkTestOutcome(state, ui) {
     state.testResult = {
       crossed: true,
       spent: scene.spent,
-      maxStress: scene.truss.maxStress,
+      maxStress: scene.truss.peakStress ?? scene.truss.maxStress,
       quakeSurvived: scene.challengeId !== 6 || Boolean(scene.quakeSurvived),
       twoPassed: true,
     };
@@ -216,7 +216,7 @@ function checkTestOutcome(state, ui) {
   }
   if (fallen) {
     state.running = false;
-    state.testResult = { fallen: true, spent: scene.spent, maxStress: scene.truss.maxStress };
+    state.testResult = { fallen: true, spent: scene.spent, maxStress: scene.truss.peakStress ?? scene.truss.maxStress };
     showObjective(ui, 'SPLASH!  •  PRESS BACK, REINFORCE, AND TRY AGAIN', 5);
     playCrash(1.1);
   }
@@ -242,6 +242,7 @@ function startTest(state, ui) {
   scene.testTime = 0;
   scene.truss.time = 0;
   scene.truss.maxStress = 0;
+  scene.truss.peakStress = 0;
   scene.truss.wind = 0;
   state.testResult = null;
   state.processedSnaps = scene.truss.snapped.length;
