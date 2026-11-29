@@ -2,7 +2,7 @@
 import { MATERIALS, memberCost } from './materials.js';
 import { addMember, createJoint, jointById, removeMember, snapshotTruss } from './truss.js';
 
-const GRID = 1;
+const GRID = 0.5;
 const HISTORY_LIMIT = 50;
 
 // Creates tool and history state for the current structure.
