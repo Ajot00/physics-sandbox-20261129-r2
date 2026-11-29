@@ -280,3 +280,202 @@ export function removeMember(truss, memberId) {
   if (index < 0) return null;
   return truss.members.splice(index, 1)[0];
 }
+
+// Applies a world-space impulse to a free joint through its Verlet history.
+export function applyJointImpulse(truss, jointId, impulseX, impulseY, scale = 1) {
+  const joint = jointById(truss, jointId);
+  if (!joint || joint.pinned) return false;
+  joint.px -= impulseX * scale;
+  joint.py -= impulseY * scale;
+  joint.vx += impulseX * scale / FIXED_STEP;
+  joint.vy += impulseY * scale / FIXED_STEP;
+  return true;
+}
+
+// Applies a soft radial impulse to every free joint inside a blast radius.
+export function applyRadialImpulse(truss, x, y, strength, radius) {
+  const affected = [];
+  for (const joint of truss.joints) {
+    if (joint.pinned) continue;
+    const dx = joint.x - x;
+    const dy = joint.y - y;
+    const distance = Math.hypot(dx, dy);
+    if (distance >= radius) continue;
+    const falloff = 1 - distance / radius;
+    const directionX = distance > 0.0001 ? dx / distance : 0;
+    const directionY = distance > 0.0001 ? dy / distance : -1;
+    const impulse = strength * falloff * falloff;
+    applyJointImpulse(truss, joint.id, directionX * impulse, directionY * impulse);
+    affected.push({ jointId: joint.id, impulse });
+  }
+  return affected;
+}
+
+// Returns every active member touching one joint identifier.
+export function membersAtJoint(truss, jointId) {
+  return truss.members.filter((member) => !member.broken && (member.a === jointId || member.b === jointId));
+}
+
+// Locates the closest joint within a radius for precise pointer interaction.
+export function closestJoint(truss, x, y, radius = Infinity) {
+  let closest = null;
+  let shortest = radius;
+  for (const joint of truss.joints) {
+    const distance = Math.hypot(joint.x - x, joint.y - y);
+    if (distance > shortest) continue;
+    closest = joint;
+    shortest = distance;
+  }
+  return closest ? { joint: closest, distance: shortest } : null;
+}
+
+// Returns the current world bounds and dimensions of all joints.
+export function trussBounds(truss) {
+  if (truss.joints.length === 0) return { left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 };
+  const bounds = truss.joints.reduce((result, joint) => ({
+    left: Math.min(result.left, joint.x),
+    right: Math.max(result.right, joint.x),
+    top: Math.min(result.top, joint.y),
+    bottom: Math.max(result.bottom, joint.y),
+  }), {
+    left: Infinity,
+    right: -Infinity,
+    top: Infinity,
+    bottom: -Infinity,
+  });
+  return { ...bounds, width: bounds.right - bounds.left, height: bounds.bottom - bounds.top };
+}
+
+// Calculates the center of mass for all movable joints in a bridge.
+export function trussCenterOfMass(truss) {
+  const free = truss.joints.filter((joint) => !joint.pinned);
+  if (free.length === 0) return { x: 0, y: 0, mass: 0 };
+  const totalMass = free.reduce((total, joint) => total + joint.mass, 0);
+  return free.reduce((center, joint) => ({
+    x: center.x + joint.x * joint.mass / totalMass,
+    y: center.y + joint.y * joint.mass / totalMass,
+    mass: totalMass,
+  }), { x: 0, y: 0, mass: totalMass });
+}
+
+// Summarizes intact members by tension, compression and material family.
+export function memberLoadSummary(truss) {
+  const summary = {
+    intact: 0,
+    broken: 0,
+    tension: 0,
+    compression: 0,
+    peakRatio: 0,
+    cableLoad: 0,
+    roadLoad: 0,
+    byMaterial: {},
+  };
+  for (const member of truss.members) {
+    if (member.broken) {
+      summary.broken += 1;
+      continue;
+    }
+    summary.intact += 1;
+    if (member.compression) summary.compression += 1;
+    else summary.tension += 1;
+    summary.peakRatio = Math.max(summary.peakRatio, member.ratio);
+    if (member.material === 'cable') summary.cableLoad += member.force;
+    if (member.material === 'road') summary.roadLoad += Math.abs(member.force);
+    summary.byMaterial[member.material] = (summary.byMaterial[member.material] ?? 0) + 1;
+  }
+  return summary;
+}
+
+// Finds unconnected components after members snap, including free debris.
+export function structuralComponents(truss) {
+  const graph = new Map(truss.joints.map((joint) => [joint.id, []]));
+  for (const member of truss.members) {
+    if (member.broken) continue;
+    graph.get(member.a)?.push(member.b);
+    graph.get(member.b)?.push(member.a);
+  }
+  const visited = new Set();
+  const components = [];
+  for (const joint of truss.joints) {
+    if (visited.has(joint.id)) continue;
+    const stack = [joint.id];
+    const component = [];
+    visited.add(joint.id);
+    while (stack.length > 0) {
+      const current = stack.pop();
+      component.push(current);
+      for (const neighbor of graph.get(current) ?? []) {
+        if (visited.has(neighbor)) continue;
+        visited.add(neighbor);
+        stack.push(neighbor);
+      }
+    }
+    components.push(component);
+  }
+  return components.sort((a, b) => b.length - a.length);
+}
+
+// Repairs a broken member while retaining its endpoints and material identity.
+export function repairMember(truss, memberId) {
+  const member = truss.members.find((item) => item.id === memberId);
+  if (!member) return false;
+  member.broken = false;
+  member.breakReason = '';
+  member.damage = 0;
+  member.ratio = 0;
+  member.force = 0;
+  member.lambda = 0;
+  return true;
+}
+
+// Removes a joint only when it has no remaining member connections.
+export function removeLooseJoint(truss, jointId) {
+  const joint = jointById(truss, jointId);
+  if (!joint || joint.pinned || membersAtJoint(truss, jointId).length > 0) return false;
+  const index = truss.joints.findIndex((item) => item.id === jointId);
+  if (index < 0) return false;
+  truss.joints.splice(index, 1);
+  return true;
+}
+
+// Measures the largest downward deflection from each pinned support line.
+export function maximumSag(truss) {
+  const anchors = truss.joints.filter((joint) => joint.pinned);
+  if (anchors.length < 2) return 0;
+  const supportY = anchors.reduce((total, joint) => total + joint.y, 0) / anchors.length;
+  const deck = truss.members.filter((member) => member.road && !member.broken);
+  let deepest = 0;
+  for (const member of deck) {
+    const { a, b } = memberJoints(truss, member);
+    if (!a || !b) continue;
+    deepest = Math.max(deepest, a.y - supportY, b.y - supportY);
+  }
+  return Math.max(0, deepest);
+}
+
+// Applies a smooth lateral gust that varies across the span.
+export function applyWindField(truss, magnitude, phase = 0) {
+  for (const joint of truss.joints) {
+    if (joint.pinned) continue;
+    const force = Math.sin(joint.x * 0.37 + phase) * magnitude;
+    joint.px -= force * FIXED_STEP * FIXED_STEP;
+  }
+  truss.wind = magnitude;
+}
+
+// Returns a stability summary suitable for objective and repair feedback.
+export function trussCondition(truss) {
+  const loads = memberLoadSummary(truss);
+  const components = structuralComponents(truss);
+  const disconnected = components.filter((component) => !component.some((id) => jointById(truss, id)?.pinned)).length;
+  const sag = maximumSag(truss);
+  return {
+    stable: loads.broken === 0 && disconnected === 0 && loads.peakRatio < 1,
+    intact: loads.intact,
+    broken: loads.broken,
+    disconnected,
+    sag,
+    peakRatio: loads.peakRatio,
+    center: trussCenterOfMass(truss),
+  };
+}
