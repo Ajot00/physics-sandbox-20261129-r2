@@ -137,7 +137,7 @@ function solveMember(truss, member, dt) {
     member.force = 0;
     return;
   }
-  const alpha = 1 / Math.max(0.03, materialById(member.material).stiffness * 1800);
+  const alpha = 1 / Math.max(0.03, materialById(member.material).stiffness * 24000000);
   const compliance = alpha / (dt * dt);
   const inverseA = a.pinned ? 0 : 1 / a.mass;
   const inverseB = b.pinned ? 0 : 1 / b.mass;
