@@ -62,6 +62,10 @@ export function applyTool(scene, state, action) {
   const kind = action.kind ?? state.mode;
   if (kind === 'erase') return eraseAt(scene, state, action.point);
   if (!action.start || !action.end) return { ok: false, reason: 'Choose two joints.' };
+  const material = kind === 'road' ? 'road' : kind === 'cable' ? 'cable' : state.selected;
+  if (scene.allowedMaterials && !scene.allowedMaterials.includes(material)) {
+    return { ok: false, reason: `${material} is locked in this challenge.` };
+  }
   const preview = ghostPreview(action.start, action.end, kind === 'road' ? 'road' : kind === 'cable' ? 'cable' : state.selected);
   if (!preview.valid) return { ok: false, reason: 'Members must span 1–7 grid squares.' };
   if (Number.isFinite(scene.budget) && scene.spent + preview.cost > scene.budget) {
@@ -70,7 +74,6 @@ export function applyTool(scene, state, action) {
   pushHistory(state, scene.truss, scene.spent);
   const a = findOrCreateJoint(scene.truss, preview.start);
   const b = findOrCreateJoint(scene.truss, preview.end);
-  const material = kind === 'road' ? 'road' : kind === 'cable' ? 'cable' : state.selected;
   const member = addMember(scene.truss, a, b, material, { kind });
   if (!member) return { ok: false, reason: 'Those joints overlap.' };
   scene.spent += preview.cost;
