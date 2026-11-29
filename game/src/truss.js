@@ -232,7 +232,7 @@ export function applyWheelLoad(truss, x, weight = 1) {
   const { a, b } = memberJoints(truss, member);
   if (!a || !b) return null;
   const t = Math.max(0, Math.min(1, (x - a.x) / (b.x - a.x || 1)));
-  const load = weight * 0.018;
+  const load = weight * 0.00125;
   if (!a.pinned) a.y += load * (1 - t);
   if (!b.pinned) b.y += load * t;
   return { member, y: a.y + (b.y - a.y) * t };
