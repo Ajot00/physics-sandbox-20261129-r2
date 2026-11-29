@@ -1,5 +1,5 @@
 // Canvas HUD layout for modes, materials, challenge goals and test controls.
-import { CHALLENGES, totalStars, masterSpanwright } from './challenges.js';
+import { CHALLENGES, totalStars, masterSpanwright, challengeHint } from './challenges.js';
 import { historyStatus } from './tools.js';
 import { listSlots } from './save.js';
 import { demolitionGrade } from './demolition.js';
@@ -200,9 +200,16 @@ function drawDemolitionControls(context, ui) {
 
 // Draws the challenge objective and one precise contextual teaching hint.
 function drawObjective(context, scene, ui) {
+  const hint = scene.mode === 'challenge'
+    ? challengeHint(scene.challengeId, {
+      maxStress: scene.truss.maxStress,
+      budget: scene.budget,
+      remaining: scene.budget - scene.spent,
+    })
+    : scene.tutorial;
   drawPanel(context, 276, 79, 785, 55, 'rgba(64,48,40,0.8)', 14);
   drawText(context, scene.objective.toUpperCase(), 294, 102, 12, '#fff0d8', '900');
-  drawText(context, scene.tutorial, 294, 121, 10, '#f4d4a6', '700');
+  drawText(context, hint, 294, 121, 10, '#f4d4a6', '700');
   if (scene.vehicles.length > 0) {
     const vehicle = scene.vehicles[0];
     const status = vehicle.fallen ? 'VEHICLE DOWN' : vehicle.crossed ? 'SPAN CROSSED' : scene.mode === 'challenge' ? 'ROUTE READY' : 'BUILDING IN PROGRESS';
