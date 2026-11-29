@@ -92,7 +92,9 @@ export function memberStress(truss, member) {
   const capacity = materialById(member.material);
   const compression = strain < 0;
   const limit = capacityFor(capacity, member.rest, compression);
-  const ratio = limit === 0 ? (compression ? 1.4 : 0) : Math.abs(strain) * capacity.stiffness * 16 / limit;
+  const ratio = member.material === 'cable' && compression
+    ? 0
+    : limit === 0 ? 0 : Math.abs(strain) * capacity.stiffness * 7.5 / limit;
   member.length = current;
   member.compression = compression;
   member.ratio = ratio;
@@ -130,6 +132,11 @@ function solveMember(truss, member, dt) {
   const dy = b.y - a.y;
   const distance = Math.hypot(dx, dy);
   if (distance < 0.0001) return;
+  if (member.material === 'cable' && distance <= member.rest) {
+    member.lambda = 0;
+    member.force = 0;
+    return;
+  }
   const alpha = 1 / Math.max(0.03, materialById(member.material).stiffness * 1800);
   const compliance = alpha / (dt * dt);
   const inverseA = a.pinned ? 0 : 1 / a.mass;
