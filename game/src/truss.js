@@ -14,6 +14,7 @@ export function createTruss() {
     gravity: 9.8,
     wind: 0,
     maxStress: 0,
+    peakStress: 0,
     time: 0,
     snapped: [],
     debris: [],
@@ -226,6 +227,7 @@ export function stepTruss(truss, delta = FIXED_STEP, floorY = Infinity) {
   }
   stepDebris(truss, frameStep, floorY);
   truss.maxStress = truss.members.reduce((maximum, member) => Math.max(maximum, member.ratio), 0);
+  truss.peakStress = Math.max(truss.peakStress ?? 0, truss.maxStress);
   return truss;
 }
 
@@ -274,6 +276,7 @@ export function restoreTruss(truss, snapshot) {
   truss.snapped = [];
   truss.debris = [];
   truss.maxStress = 0;
+  truss.peakStress = 0;
   truss.time = 0;
   return truss;
 }
