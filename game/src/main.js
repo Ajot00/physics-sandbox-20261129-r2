@@ -4,7 +4,7 @@ import { createRenderer, renderWorld } from './render.js';
 import { buildToolbar, showObjective } from './ui.js';
 import { bindInput } from './input.js';
 import { createToolState, undoStep, redoStep } from './tools.js';
-import { FIXED_STEP, stepTruss, snapshotTruss, restoreTruss } from './truss.js';
+import { FIXED_STEP, stepTruss, snapshotTruss, restoreTruss, applyWindField } from './truss.js';
 import { createVehicle, stepVehicle, throttleVehicle, resetVehicle, resolveVehicleCollision } from './vehicle.js';
 import { stepDemolition, swingBall, explodeAt } from './demolition.js';
 import { stepParticles, memberBreakEffect, splashRings, burstParticles } from './particles.js';
@@ -108,6 +108,11 @@ function updateGame(state, ui, delta) {
   const scene = state.scene;
   scene.testTime += delta;
   if (scene.mode === 'demolition') stepDemolition(scene, delta);
+  if (scene.mode === 'challenge' && scene.challengeId === 6) applyQuake(scene, state);
+  if (scene.mode === 'challenge' && scene.challengeId === 8 && scene.testTime > 2.5) {
+    const gust = Math.sin(scene.testTime * 1.9) * 0.38;
+    applyWindField(scene.truss, gust, scene.testTime * 1.7);
+  }
   stepTruss(scene.truss, delta, scene.floorY);
   if (scene.mode !== 'demolition') {
     for (const vehicle of scene.vehicles) {
@@ -134,7 +139,6 @@ function updateGame(state, ui, delta) {
         }
       }
     }
-    if (scene.challengeId === 6 && scene.testTime > 5.3) applyQuake(scene, state);
   }
   collectSnaps(state);
   stepParticles(scene, delta);
@@ -145,8 +149,26 @@ function updateGame(state, ui, delta) {
 
 // Adds a short directional shake to the quake mission.
 function applyQuake(scene, state) {
-  const phase = Math.floor((scene.testTime - 5.3) * 2.4);
-  scene.truss.wind = phase % 2 === 0 ? 0.8 : -0.8;
+  const vehiclesCrossed = scene.vehicles.length > 0 && scene.vehicles.every((vehicle) => vehicle.crossed);
+  if (!vehiclesCrossed) {
+    scene.truss.wind = 0;
+    return;
+  }
+  if (scene.quakeStartedAt === undefined) {
+    scene.quakeStartedAt = scene.testTime;
+    scene.quakeInitialSnaps = scene.truss.snapped.length;
+    showObjective(state.ui ?? buildToolbar(), 'QUAKE!  •  KEEP EVERY MEMBER CONNECTED FOR TWO SECONDS');
+  }
+  const elapsed = scene.testTime - scene.quakeStartedAt;
+  if (elapsed >= 2.2) {
+    scene.truss.wind = 0;
+    scene.quakeComplete = true;
+    scene.quakeSurvived = scene.truss.snapped.length === scene.quakeInitialSnaps;
+    return;
+  }
+  const phase = Math.floor(elapsed * 3.2);
+  const gust = phase % 2 === 0 ? 0.8 : -0.8;
+  applyWindField(scene.truss, gust, elapsed * 4);
   if (state.simulationSteps % 15 === 0) state.shake = Math.max(state.shake, 0.24);
 }
 
@@ -170,9 +192,16 @@ function checkTestOutcome(state, ui) {
   if (scene.mode === 'demolition') return;
   const crossed = scene.vehicles.length > 0 && scene.vehicles.every((vehicle) => vehicle.crossed);
   const fallen = scene.vehicles.some((vehicle) => vehicle.fallen);
+  if (crossed && scene.challengeId === 6 && !scene.quakeComplete) return;
   if (crossed) {
     state.running = false;
-    state.testResult = { crossed: true, spent: scene.spent, maxStress: scene.truss.maxStress, quakeSurvived: true, twoPassed: true };
+    state.testResult = {
+      crossed: true,
+      spent: scene.spent,
+      maxStress: scene.truss.maxStress,
+      quakeSurvived: scene.challengeId !== 6 || Boolean(scene.quakeSurvived),
+      twoPassed: true,
+    };
     if (scene.mode === 'challenge') {
       const awarded = awardStars(state.progress, scene.challengeId, state.testResult);
       state.unlocked = awarded.unlocked;
