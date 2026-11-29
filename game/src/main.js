@@ -5,7 +5,7 @@ import { buildToolbar, showObjective } from './ui.js';
 import { bindInput } from './input.js';
 import { createToolState, undoStep, redoStep } from './tools.js';
 import { FIXED_STEP, stepTruss, snapshotTruss, restoreTruss } from './truss.js';
-import { stepVehicle, throttleVehicle, resetVehicle, resolveVehicleCollision } from './vehicle.js';
+import { createVehicle, stepVehicle, throttleVehicle, resetVehicle, resolveVehicleCollision } from './vehicle.js';
 import { stepDemolition, swingBall, explodeAt } from './demolition.js';
 import { stepParticles, memberBreakEffect, splashRings, burstParticles } from './particles.js';
 import { CHALLENGES, createProgress, awardStars, totalStars } from './challenges.js';
@@ -74,6 +74,7 @@ function createActions(state, renderer, ui, canvas) {
     clearSelection: () => { state.tools.ghost = null; },
     selectJoint: (point) => selectBuildPoint(point, state, ui),
     selectMaterial: (material) => selectMaterial(material, state, ui),
+    spawnVehicle: (type) => spawnVehicle(type, state, ui),
     onEdit: () => showObjective(ui, 'MEMBER ADDED  •  TRIANGLES SHARE THE LOAD'),
     message: (text) => showObjective(ui, text),
   };
@@ -268,6 +269,7 @@ function performTarget(target, state, renderer, ui, canvas) {
   if (target.action === 'slow') state.slow = !state.slow;
   if (target.action === 'zoom') renderer.camera.zoom = Math.max(0.68, Math.min(1.55, renderer.camera.zoom + target.value * 0.08));
   if (target.action === 'material') selectMaterial(target.value, state, ui);
+  if (target.action === 'vehicle') spawnVehicle(target.value, state, ui);
   if (target.action === 'undo') historyAction(state, ui, undoStep, 'UNDO');
   if (target.action === 'redo') historyAction(state, ui, redoStep, 'REDO');
   if (target.action === 'save') saveSlot(target.value, state, canvas, ui);
@@ -320,6 +322,30 @@ function selectMaterial(material, state, ui) {
   const prices = { road: 4, wood: 2, steel: 6, cable: 3 };
   showObjective(ui, `${material.toUpperCase()} SELECTED  •  ${prices[material]} CREDITS PER METRE`);
   playClick();
+}
+
+// Spawns one vehicle type or an opposing pair in the free-build valley.
+function spawnVehicle(type, state, ui) {
+  if (state.scene.mode !== 'freebuild') {
+    showObjective(ui, 'CHALLENGE VEHICLES ARE FIXED FOR A FAIR TEST');
+    return;
+  }
+  if (state.running) {
+    showObjective(ui, 'BACK TO THE BUILD BEFORE CHANGING VEHICLES');
+    return;
+  }
+  const scene = state.scene;
+  if (type === 'convoy') {
+    scene.vehicles = [
+      createVehicle('truck', scene.startX, 1, { y: scene.deckY - 0.3 }),
+      createVehicle('truck', scene.endX - 0.2, -1, { y: scene.deckY - 0.3 }),
+    ];
+  } else {
+    const trailer = type === 'tractor';
+    scene.vehicles = [createVehicle(type, scene.startX, 1, { y: scene.deckY - 0.3, trailer })];
+  }
+  state.vehicleStarts = [];
+  showObjective(ui, `${type === 'convoy' ? 'TWO TRUCKS' : type.toUpperCase()} READY  •  PRESS SPACE TO TEST`);
 }
 
 // Applies one undo or redo operation and gives concise feedback.
