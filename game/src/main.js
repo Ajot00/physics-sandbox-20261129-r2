@@ -44,7 +44,7 @@ function bootGame() {
     testResult: null,
     aimingBall: false,
     autoShot: Boolean(levelParameter || queryMode),
-    shotReadyAt: initialMode === 'demolition' ? 3.2 : level === 8 ? 8.3 : 5.8,
+    shotReadyAt: initialMode === 'demolition' ? 3.2 : level === 8 ? 8.3 : level === 3 ? 3.6 : 5.8,
   };
   const renderer = createRenderer(canvas);
   const ui = buildToolbar();
