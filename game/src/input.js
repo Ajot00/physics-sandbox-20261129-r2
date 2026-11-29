@@ -192,6 +192,9 @@ function handleKeyDown(event, state, actions) {
   if (key === 'n') actions.step();
   if (key === 'b' && state.scene.mode === 'demolition') actions.bomb();
   if (key === 'f') actions.photo();
+  if (state.scene.mode === 'freebuild' && key === 't') actions.spawnVehicle('truck');
+  if (state.scene.mode === 'freebuild' && key === 'b') actions.spawnVehicle('bus');
+  if (state.scene.mode === 'freebuild' && key === 'r') actions.spawnVehicle('tractor');
 }
 
 // Clears held keys without changing persistent user preferences.
