@@ -16,6 +16,7 @@ export function createTruss() {
     maxStress: 0,
     time: 0,
     snapped: [],
+    debris: [],
   };
 }
 
@@ -179,6 +180,7 @@ export function snapMember(truss, member, reason = 'overload') {
     member._bx = endpoints.b.x;
     member._by = endpoints.b.y;
   }
+  if (endpoints.a && endpoints.b) spawnMemberDebris(truss, member, endpoints.a, endpoints.b);
   member.broken = true;
   member.breakReason = reason;
   truss.snapped.push({
@@ -222,6 +224,7 @@ export function stepTruss(truss, delta = FIXED_STEP, floorY = Infinity) {
     }
     for (const member of truss.members) checkMemberFailure(truss, member);
   }
+  stepDebris(truss, frameStep, floorY);
   truss.maxStress = truss.members.reduce((maximum, member) => Math.max(maximum, member.ratio), 0);
   return truss;
 }
@@ -269,6 +272,7 @@ export function restoreTruss(truss, snapshot) {
   truss.nextJointId = snapshot.nextJointId;
   truss.nextMemberId = snapshot.nextMemberId;
   truss.snapped = [];
+  truss.debris = [];
   truss.maxStress = 0;
   truss.time = 0;
   return truss;
@@ -478,4 +482,78 @@ export function trussCondition(truss) {
     peakRatio: loads.peakRatio,
     center: trussCenterOfMass(truss),
   };
+}
+
+// Creates a free rigid beam fragment with the endpoint velocity it inherited.
+function spawnMemberDebris(truss, member, a, b) {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const length = Math.hypot(dx, dy);
+  if (length < 0.1) return null;
+  const chunk = {
+    id: `fragment-${member.id}`,
+    material: member.material,
+    kind: member.kind,
+    x: (a.x + b.x) * 0.5,
+    y: (a.y + b.y) * 0.5,
+    px: (a.px + b.px) * 0.5,
+    py: (a.py + b.py) * 0.5,
+    vx: (a.vx + b.vx) * 0.5,
+    vy: (a.vy + b.vy) * 0.5,
+    angle: Math.atan2(dy, dx),
+    angularVelocity: (b.vy - a.vy - b.vx + a.vx) / Math.max(0.5, length) * 0.16,
+    length,
+    width: member.material === 'road' ? 0.34 : member.material === 'cable' ? 0.07 : 0.2,
+    life: 12,
+    bounce: 0,
+    restAngle: Math.atan2(dy, dx),
+  };
+  truss.debris.push(chunk);
+  if (truss.debris.length > 180) truss.debris.shift();
+  return chunk;
+}
+
+// Integrates snapped member fragments with gravity, damped rotation and bounce.
+export function stepDebris(truss, delta = FIXED_STEP, floorY = Infinity) {
+  const dt = Math.min(delta, 0.05);
+  for (const chunk of truss.debris) {
+    chunk.life -= dt;
+    chunk.vy += truss.gravity * dt;
+    chunk.vx += truss.wind * dt * 0.12;
+    chunk.x += chunk.vx * dt;
+    chunk.y += chunk.vy * dt;
+    chunk.angle += chunk.angularVelocity * dt;
+    chunk.angularVelocity *= 0.998;
+    if (chunk.y + chunk.width >= floorY) {
+      chunk.y = floorY - chunk.width;
+      chunk.vy = -Math.abs(chunk.vy) * 0.22;
+      chunk.vx *= 0.72;
+      chunk.angularVelocity += (chunk.restAngle - chunk.angle) * 0.06;
+      chunk.bounce += 1;
+    }
+  }
+  truss.debris = truss.debris.filter((chunk) => chunk.life > 0.15 || chunk.y < floorY - 0.5);
+  return truss.debris;
+}
+
+// Returns moving fragment mass and impact energy for demolition scoring.
+export function debrisStatistics(truss) {
+  return truss.debris.reduce((summary, chunk) => {
+    const mass = chunk.material === 'steel' ? 3 : chunk.material === 'wood' ? 1.2 : chunk.material === 'road' ? 2 : 0.2;
+    const speedSquared = chunk.vx * chunk.vx + chunk.vy * chunk.vy;
+    summary.count += 1;
+    summary.mass += mass * chunk.length;
+    summary.energy += 0.5 * mass * speedSquared;
+    summary.centerX += chunk.x;
+    summary.centerY += chunk.y;
+    return summary;
+  }, { count: 0, mass: 0, energy: 0, centerX: 0, centerY: 0 });
+}
+
+// Clears old debris after a fresh build is loaded into an existing truss.
+export function clearDebris(truss) {
+  const removed = truss.debris.length;
+  truss.debris.length = 0;
+  truss.snapped.length = 0;
+  return removed;
 }
