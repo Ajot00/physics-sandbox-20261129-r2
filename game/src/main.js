@@ -5,7 +5,7 @@ import { buildToolbar, showObjective } from './ui.js';
 import { bindInput } from './input.js';
 import { createToolState, undoStep, redoStep } from './tools.js';
 import { FIXED_STEP, stepTruss, snapshotTruss, restoreTruss } from './truss.js';
-import { stepVehicle, throttleVehicle, resetVehicle } from './vehicle.js';
+import { stepVehicle, throttleVehicle, resetVehicle, resolveVehicleCollision } from './vehicle.js';
 import { stepDemolition, swingBall, explodeAt } from './demolition.js';
 import { stepParticles, memberBreakEffect, splashRings, burstParticles } from './particles.js';
 import { CHALLENGES, createProgress, awardStars, totalStars } from './challenges.js';
@@ -116,6 +116,21 @@ function updateGame(state, ui, delta) {
         state.shake = Math.max(state.shake, 0.75);
       }
       stepVehicle(vehicle, scene.truss, delta, { startX: scene.startX, endX: scene.endX }, scene.floorY);
+    }
+    for (let firstIndex = 0; firstIndex < scene.vehicles.length; firstIndex += 1) {
+      for (let secondIndex = firstIndex + 1; secondIndex < scene.vehicles.length; secondIndex += 1) {
+        const first = scene.vehicles[firstIndex];
+        const second = scene.vehicles[secondIndex];
+        if (resolveVehicleCollision(first, second) && !first._collisionSound) {
+          first._collisionSound = true;
+          second._collisionSound = true;
+          state.shake = Math.max(state.shake, 0.18);
+        }
+        if (Math.abs(first.x - second.x) > first.width + second.width) {
+          first._collisionSound = false;
+          second._collisionSound = false;
+        }
+      }
     }
     if (scene.challengeId === 6 && scene.testTime > 5.3) applyQuake(scene, state);
   }
