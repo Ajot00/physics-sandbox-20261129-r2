@@ -50,7 +50,7 @@ export function renderHud(context, scene, state, ui) {
   ui.hitTargets = [];
   drawTopBar(context, scene, state, ui);
   drawMaterialToolbar(context, scene, state, ui);
-  drawChallengePanel(context, scene, state, ui);
+  renderChallengePanel(context, scene, state, ui);
   drawBottomBar(context, scene, state, ui);
   drawObjective(context, scene, ui);
   drawToast(context, ui);
