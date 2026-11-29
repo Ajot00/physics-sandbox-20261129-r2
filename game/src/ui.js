@@ -105,13 +105,14 @@ function drawTopBar(context, scene, state, ui) {
     x += 126;
   }
   const spent = Number.isFinite(scene.budget) ? `${scene.spent} / ${scene.budget}` : '∞ FREE';
-  const stress = Math.round(scene.truss.maxStress * 100);
+  const peakStress = scene.truss.peakStress ?? scene.truss.maxStress;
+  const stress = Math.round(peakStress * 100);
   drawText(context, 'BUDGET', 722, 21, 9, '#95775d', '800');
   drawText(context, spent, 722, 44, 17, '#513c31', '800');
   drawText(context, 'STARS', 852, 21, 9, '#95775d', '800');
   drawText(context, `${totalStars(state.progress)} / 24`, 852, 44, 17, '#513c31', '800');
   drawText(context, `MAX STRESS  ${stress}%`, 949, 21, 10, '#775d49', '800');
-  drawStressBar(context, 949, 31, 125, 9, scene.truss.maxStress);
+  drawStressBar(context, 949, 31, 125, 9, peakStress);
   drawText(context, `${ui.fps} FPS`, 1085, 40, 11, '#775d49', '800');
   if (scene.mode === 'demolition') {
     const grade = demolitionGrade(scene);
@@ -234,7 +235,7 @@ function drawDemolitionControls(context, ui) {
 function drawObjective(context, scene, ui) {
   const hint = scene.mode === 'challenge'
     ? challengeHint(scene.challengeId, {
-      maxStress: scene.truss.maxStress,
+      maxStress: scene.truss.peakStress ?? scene.truss.maxStress,
       budget: scene.budget,
       remaining: scene.budget - scene.spent,
     })
