@@ -297,7 +297,7 @@ function installScene(scene, mode, state, renderer, ui) {
 function selectMaterial(material, state, ui) {
   state.tools.selected = material;
   state.tools.mode = 'beam';
-  const prices = { road: 7, wood: 3, steel: 8, cable: 4 };
+  const prices = { road: 4, wood: 2, steel: 6, cable: 3 };
   showObjective(ui, `${material.toUpperCase()} SELECTED  •  ${prices[material]} CREDITS PER METRE`);
   playClick();
 }
