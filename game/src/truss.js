@@ -94,7 +94,7 @@ export function memberStress(truss, member) {
   const limit = capacityFor(capacity, member.rest, compression);
   const ratio = member.material === 'cable' && compression
     ? 0
-    : limit === 0 ? 0 : Math.abs(strain) * capacity.stiffness * 7.5 / limit;
+    : limit === 0 ? 0 : Math.abs(strain) * capacity.stiffness * 24 / limit;
   member.length = current;
   member.compression = compression;
   member.ratio = ratio;
