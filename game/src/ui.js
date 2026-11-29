@@ -105,7 +105,8 @@ function drawMaterialToolbar(context, scene, state, ui) {
   let y = 127;
   for (const choice of choices) {
     const active = state.tools.selected === choice.id;
-    drawMaterialButton(context, 22, y, choice, active);
+    const available = !scene.allowedMaterials || scene.allowedMaterials.includes(choice.id);
+    drawMaterialButton(context, 22, y, choice, active, available);
     ui.hitTargets.push({ x: 22, y, width: 130, height: 49, action: 'material', value: choice.id });
     y += 54;
   }
@@ -226,12 +227,15 @@ function drawToast(context, ui) {
 }
 
 // Draws one material button with a handcrafted texture swatch.
-function drawMaterialButton(context, x, y, choice, active) {
+function drawMaterialButton(context, x, y, choice, active, available = true) {
   drawPanel(context, x, y, 130, 49, active ? 'rgba(227,185,130,0.55)' : 'rgba(255,247,229,0.55)', 9);
+  context.save();
+  context.globalAlpha = available ? 1 : 0.38;
   drawMaterialIcon(context, x + 9, y + 10, 31, 28, choice.icon, choice.color);
   drawText(context, choice.key, x + 46, y + 16, 9, '#a7794f', '900');
-  drawText(context, choice.name.toUpperCase(), x + 61, y + 17, 10, '#4f392d', '900');
+  drawText(context, available ? choice.name.toUpperCase() : 'LOCKED', x + 61, y + 17, 10, '#4f392d', '900');
   drawText(context, `${choice.price} / m`, x + 61, y + 35, 9, '#97785d', '700');
+  context.restore();
 }
 
 // Adds simple wood, steel, asphalt or cable grain inside a toolbar icon.
