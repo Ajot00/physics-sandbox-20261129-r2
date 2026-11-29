@@ -173,6 +173,7 @@ export function loadLevel(options = {}) {
   scene.mode = 'challenge';
   scene.challengeId = challenge.id;
   scene.budget = challenge.budget;
+  scene.allowedMaterials = challenge.materials.slice();
   scene.objective = challenge.objective;
   const deckY = 9;
   buildBanks(scene, challenge.gap, deckY);
