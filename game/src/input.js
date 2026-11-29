@@ -159,7 +159,9 @@ function handleKeyDown(event, state, actions) {
   if (event.repeat) return;
   const key = event.key.toLowerCase();
   if (['1', '2', '3', '4'].includes(key)) {
-    state.tools.selected = ['road', 'wood', 'steel', 'cable'][Number(key) - 1];
+    const material = ['road', 'wood', 'steel', 'cable'][Number(key) - 1];
+    if (actions.selectMaterial) actions.selectMaterial(material);
+    else state.tools.selected = material;
     playClick();
     return;
   }
