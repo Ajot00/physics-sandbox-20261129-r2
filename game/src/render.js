@@ -399,6 +399,7 @@ function drawTruss(context, scene, renderer) {
     drawMember(context, renderer, member, endpoints.a, endpoints.b);
   }
   drawJoints(context, scene, renderer);
+  drawDebris(context, scene, renderer);
 }
 
 // Draws a single timber, cable, road or riveted steel member under stress.
@@ -544,6 +545,38 @@ function drawBrokenMember(context, renderer, member) {
   context.stroke();
   context.setLineDash([]);
   drawCircle(context, midpoint.x, midpoint.y, 4, '#f4d092');
+}
+
+// Draws snapped beam fragments as rotating pieces that settle into the river.
+function drawDebris(context, scene, renderer) {
+  for (const chunk of scene.truss.debris) {
+    const point = worldToScreen(renderer, chunk.x, chunk.y);
+    const ageAlpha = Math.min(1, chunk.life / 1.4);
+    const material = materialById(chunk.material);
+    const length = chunk.length * renderer.scale;
+    const width = Math.max(2, chunk.width * renderer.scale);
+    context.save();
+    context.globalAlpha = ageAlpha;
+    context.translate(point.x, point.y);
+    context.rotate(chunk.angle);
+    context.fillStyle = material.dark;
+    context.fillRect(-length * 0.5, -width * 0.5, length, width);
+    context.fillStyle = chunk.material === 'steel' ? '#d8e7e5' : material.color;
+    context.fillRect(-length * 0.5, -width * 0.24, length, width * 0.48);
+    if (chunk.material === 'wood') {
+      context.strokeStyle = 'rgba(255,221,162,0.72)';
+      context.lineWidth = 1;
+      context.beginPath();
+      context.moveTo(-length * 0.4, 0);
+      context.lineTo(length * 0.4, 0);
+      context.stroke();
+    }
+    if (chunk.material === 'steel') {
+      drawCircle(context, -length * 0.42, 0, Math.max(1.3, width * 0.18), '#fff4d2');
+      drawCircle(context, length * 0.42, 0, Math.max(1.3, width * 0.18), '#fff4d2');
+    }
+    context.restore();
+  }
 }
 
 // Renders all road vehicles with body, cabin, glass, wheel and suspension detail.
