@@ -1,5 +1,5 @@
 // Wrecking ball, bombs and rubble scoring for the demolition sandbox.
-import { memberJoints, snapMember } from './truss.js';
+import { memberJoints, snapMember, debrisStatistics } from './truss.js';
 
 // Releases the suspended ball with an angular impulse from the drag gesture.
 export function swingBall(scene, pointerX, pointerY) {
@@ -115,8 +115,9 @@ export function explodeAt(scene, x, y, radius = 3) {
 export function rubbleScore(scene) {
   const broken = scene.truss.members.filter((member) => member.broken);
   const mass = broken.reduce((total, member) => total + (member.material === 'steel' ? 3 : member.material === 'wood' ? 1.2 : 0.8), 0);
+  const fragments = debrisStatistics(scene.truss);
   const hits = scene.ball?.hits ?? 0;
-  return Math.round(mass * 120 + hits * 85 + scene.bombs.length * 25);
+  return Math.round(mass * 120 + fragments.mass * 6 + fragments.energy * 8 + hits * 85 + scene.bombs.length * 25);
 }
 
 // Returns whether the demolition target has lost a useful portion of its frame.
