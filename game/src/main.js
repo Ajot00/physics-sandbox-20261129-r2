@@ -389,7 +389,8 @@ function updateShotReadiness(state) {
   const vehicleIsMoving = scene.vehicles.some((vehicle) => Math.abs(vehicle.x - (state.vehicleStarts[0]?.x ?? scene.startX)) > 0.9);
   const ballIsMoving = scene.mode === 'demolition' && scene.ball.released && Math.abs(scene.ball.angularVelocity) > 0.03;
   const targetReached = scene.testTime >= state.shotReadyAt;
-  const completeScene = scene.truss.members.length > 0 && scene.vehicles.length > 0;
+  const completeScene = scene.truss.members.length > 0
+    && (scene.vehicles.length > 0 || scene.mode === 'demolition');
   if (targetReached && completeScene && (vehicleIsMoving || ballIsMoving || scene.mode === 'demolition')) {
     window.__shotReady = true;
   }
