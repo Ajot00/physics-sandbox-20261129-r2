@@ -44,7 +44,7 @@ function bootGame() {
     testResult: null,
     aimingBall: false,
     autoShot: Boolean(levelParameter || queryMode),
-    shotReadyAt: initialMode === 'demolition' ? 3.2 : level === 8 ? 8.3 : level === 3 ? 3.6 : 5.8,
+    shotReadyAt: initialMode === 'demolition' ? 3 : level === 8 ? 8.3 : level === 3 ? 3.6 : 5.8,
   };
   const renderer = createRenderer(canvas);
   const ui = buildToolbar();
@@ -180,7 +180,7 @@ function checkTestOutcome(state, ui) {
 function startTest(state, ui) {
   const scene = state.scene;
   if (scene.mode === 'demolition') {
-    if (!scene.ball.released) swingBall(scene, scene.ball.anchorX - 3, scene.ball.anchorY + scene.ball.length);
+    if (!scene.ball.released) swingBall(scene, scene.ball.anchorX - 4.8, scene.ball.anchorY + scene.ball.length);
     state.running = true;
     state.paused = false;
     showObjective(ui, 'BALL RELEASED  •  WATCH THE TOWER LOAD SHIFT');
