@@ -50,6 +50,7 @@ export function loadBuild(scene, slot, storage = safeStorage()) {
   scene.truss.nextMemberId = entry.truss.nextMemberId;
   scene.truss.time = 0;
   scene.truss.maxStress = 0;
+  scene.truss.peakStress = 0;
   scene.truss.snapped = [];
   scene.spent = entry.spent;
   return { ok: true, scene, message: `SLOT ${index + 1} RESTORED` };
