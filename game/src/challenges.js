@@ -83,3 +83,83 @@ export function masterSpanwright(progress) {
     reward: complete ? 'GOLD PALETTE UNLOCKED' : `${progress.filter((item) => item.completed).length}/8 SPANS CLEARED`,
   };
 }
+
+// Returns one actionable construction hint from the active mission's rule.
+export function challengeHint(id, state = {}) {
+  const challenge = challengeById(id);
+  if (state.maxStress >= 0.8) return 'RED MEMBERS ARE AT CAPACITY  •  SHORTEN OR TRIANGULATE THE SPAN';
+  if (state.maxStress >= 0.5) return 'AMBER MEMBERS ARE LOADED  •  ADD A BRACE BEFORE TEST';
+  if (Number.isFinite(state.budget) && state.remaining < state.budget * 0.1) return 'BUDGET IS TIGHT  •  USE SHORT TIMBER DIAGONALS';
+  const hints = {
+    1: 'WOOD TRIANGLES SHARE THE LOAD  •  KEEP THE DECK CONTINUOUS',
+    2: 'STEEL STAYS STIFF OVER LONG SPANS  •  CHECK THE END ANCHORS',
+    3: 'BUS AXLES ADD WEIGHT  •  TRIANGULATE THE DECK UNDER ITS WHEELS',
+    4: 'TOWER JOINTS NEED A LOAD PATH TO BOTH BANKS',
+    5: 'THE DASHED GOLD LINE IS THE BOAT CLEARANCE ENVELOPE',
+    6: 'WAIT FOR THE QUake TO PASS BEFORE CLAIMING A CLEAR',
+    7: 'TWO VEHICLES SHARE THE DECK  •  WATCH THE MEETING POINT',
+    8: 'GUSTS ARRIVE AFTER THE TRACTOR REACHES THE CANYON',
+  };
+  return hints[challenge.id] ?? challenge.objective;
+}
+
+// Calculates the three independent star tests for a challenge attempt.
+export function starBreakdown(challenge, result) {
+  const crossed = Boolean(result.crossed);
+  const underBudget = result.spent <= challenge.budget;
+  const lowStress = result.maxStress < 0.7;
+  return [
+    { id: 'cross', label: 'CROSS', earned: crossed, value: crossed ? 1 : 0 },
+    { id: 'budget', label: 'UNDER BUDGET', earned: crossed && underBudget, value: crossed && underBudget ? 1 : 0 },
+    { id: 'stress', label: 'STRESS UNDER 70%', earned: crossed && lowStress, value: crossed && lowStress ? 1 : 0 },
+  ];
+}
+
+// Returns a compact view model for the challenge ladder's live progress row.
+export function challengeProgress(challenge, record, unlocked) {
+  const stars = Math.max(0, Math.min(3, record?.stars ?? 0));
+  return {
+    id: challenge.id,
+    title: challenge.name,
+    unlocked,
+    completed: Boolean(record?.completed),
+    attempts: record?.attempts ?? 0,
+    stars,
+    starText: `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`,
+    reward: record?.reward ?? challenge.id * 100,
+    bestStress: record?.bestStress ?? 0,
+    progress: record?.completed ? 1 : record?.attempts ? 0.35 : 0,
+  };
+}
+
+// Computes the next numbered course a player can unlock from completion data.
+export function nextChallengeId(progress) {
+  const completed = new Set(progress.filter((entry) => entry.completed).map((entry) => entry.id));
+  for (const challenge of CHALLENGES) {
+    if (!completed.has(challenge.id)) return challenge.id;
+  }
+  return CHALLENGES.length;
+}
+
+// Returns rewards and stars earned by an attempt without mutating the profile.
+export function challengeReward(challenge, result, previousStars = 0) {
+  const breakdown = starBreakdown(challenge, result);
+  const stars = breakdown.reduce((total, item) => total + item.value, 0);
+  const gained = Math.max(0, stars - previousStars);
+  return {
+    stars,
+    gained,
+    credits: gained * 100,
+    badge: stars === 3 ? `${challenge.name}  •  PERFECT SPAN` : stars > 0 ? `${challenge.name}  •  CLEARED` : 'TRY AGAIN',
+    breakdown,
+  };
+}
+
+// Describes a failure with the strongest reason the player can fix.
+export function explainAttempt(challenge, result) {
+  if (result.fallen) return `${challenge.name}: VEHICLE FELL  •  REINFORCE THE ROAD AND SUPPORTS`;
+  if (!result.crossed) return `${challenge.name}: TEST STILL RUNNING`;
+  if (result.spent > challenge.budget) return `${challenge.name}: CROSSED, BUT OVER BUDGET`;
+  if (result.maxStress >= 0.7) return `${challenge.name}: CROSSED, BUT PEAK STRESS WAS TOO HIGH`;
+  return `${challenge.name}: ALL THREE STAR CONDITIONS MET`;
+}
