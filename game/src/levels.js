@@ -174,7 +174,7 @@ export function loadLevel(options = {}) {
   scene.challengeId = challenge.id;
   scene.budget = challenge.budget;
   scene.objective = challenge.objective;
-  const deckY = challenge.id === 8 ? 9 : 8.6;
+  const deckY = 9;
   buildBanks(scene, challenge.gap, deckY);
   scatterScenery(scene, challenge.id === 8 ? 48 : 28);
   if (options.solution !== false) buildReferenceBridge(scene, challenge);
