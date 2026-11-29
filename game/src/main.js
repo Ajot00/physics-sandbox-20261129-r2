@@ -9,7 +9,7 @@ import { stepVehicle, throttleVehicle, resetVehicle } from './vehicle.js';
 import { stepDemolition, swingBall, explodeAt } from './demolition.js';
 import { stepParticles, memberBreakEffect, splashRings, burstParticles } from './particles.js';
 import { CHALLENGES, createProgress, awardStars, totalStars } from './challenges.js';
-import { saveBuild, loadBuild, captureThumbnail } from './save.js';
+import { saveBuild, loadBuild, listSlots, captureThumbnail } from './save.js';
 import { playSnap, playCrash, playSplash, playChime, playCreak, playClick, startAudio } from './audio.js';
 
 const MAX_FRAME = 0.12;
@@ -324,6 +324,10 @@ function dropBomb(state, renderer, ui) {
 // Saves a numbered free-build slot with a compact canvas thumbnail.
 function saveSlot(slot, state, canvas, ui) {
   if (state.scene.mode !== 'freebuild') return;
+  if (listSlots()[slot - 1]?.occupied) {
+    loadSlot(slot, state, null, ui);
+    return;
+  }
   const result = saveBuild(state.scene, slot, captureThumbnail(canvas));
   showObjective(ui, result.message);
 }
