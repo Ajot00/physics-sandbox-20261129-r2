@@ -61,8 +61,8 @@ export function renderHud(context, scene, state, ui) {
 function drawSpawnToolbar(context, scene, ui) {
   const enabled = scene.mode === 'freebuild';
   const activeType = scene.vehicles[0]?.type ?? 'truck';
-  drawPanel(context, 14, 426, 146, 152, 'rgba(250,235,211,0.9)', 16);
-  drawText(context, enabled ? 'SPAWN VEHICLE' : 'DRIVER', 28, 450, 10, '#654634', '900');
+  drawPanel(context, 14, 462, 146, 152, 'rgba(250,235,211,0.9)', 16);
+  drawText(context, enabled ? 'SPAWN VEHICLE' : 'DRIVER', 28, 486, 10, '#654634', '900');
   const choices = [
     { id: 'truck', label: 'TRUCK', key: 'T' },
     { id: 'bus', label: 'BUS', key: 'B' },
@@ -74,7 +74,7 @@ function drawSpawnToolbar(context, scene, ui) {
     const column = index % 2;
     const row = Math.floor(index / 2);
     const x = 22 + column * 66;
-    const y = 462 + row * 47;
+    const y = 498 + row * 47;
     const selected = enabled && (choice.id === activeType || choice.id === 'convoy' && scene.vehicles.length === 2);
     drawPanel(context, x, y, 62, 39, selected ? '#d7aa74' : 'rgba(255,246,227,0.72)', 8);
     context.save();
@@ -84,7 +84,7 @@ function drawSpawnToolbar(context, scene, ui) {
     context.restore();
     ui.hitTargets.push({ x, y, width: 62, height: 39, action: 'vehicle', value: choice.id, enabled });
   }
-  drawText(context, enabled ? 'CHOOSE A TEST LOAD' : 'VEHICLE LOAD', 28, 566, 8, '#927961', '700');
+  drawText(context, enabled ? 'CHOOSE A TEST LOAD' : 'VEHICLE LOAD', 28, 602, 8, '#927961', '700');
 }
 
 // Draws mode tabs and the top line of live structural statistics.
@@ -125,7 +125,7 @@ function drawTopBar(context, scene, state, ui) {
 
 // Draws material swatches, undo, redo and tool instructions on the left.
 function drawMaterialToolbar(context, scene, state, ui) {
-  drawPanel(context, 14, 86, 146, 330, 'rgba(250,235,211,0.9)', 16);
+  drawPanel(context, 14, 86, 146, 366, 'rgba(250,235,211,0.9)', 16);
   drawText(context, 'MATERIALS', 28, 111, 11, '#654634', '900');
   const choices = [
     { id: 'road', key: '1', name: 'Road', price: 4, color: '#baaa8a', icon: 'road' },
