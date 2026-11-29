@@ -1,0 +1,18 @@
+[
+  {
+    "name": "1-cover.jpg",
+    "query": "?level=8&seed=7"
+  },
+  {
+    "name": "2-challenges.jpg",
+    "query": "?level=3&seed=7"
+  },
+  {
+    "name": "3-demolition.jpg",
+    "query": "?mode=demolition&seed=7"
+  },
+  {
+    "name": "4-freebuild.jpg",
+    "query": "?mode=freebuild&seed=7"
+  }
+]
