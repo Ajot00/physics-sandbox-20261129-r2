@@ -78,3 +78,133 @@ export function capacityFor(material, length, compression) {
   const buckling = 1 / Math.max(1, length * length * 0.075);
   return material.compression * Math.max(0.22, Math.min(1, buckling));
 }
+
+// Returns a short plain-language role for each construction material.
+export function materialDesignTip(id) {
+  const tips = {
+    road: 'Continuous road carries wheel loads; add it only along the route.',
+    wood: 'Cheap timber braces triangles well, but long compression struts buckle.',
+    steel: 'Strong, stiff steel holds long chords and heavy vehicle axles.',
+    cable: 'Cable carries tension only; hang a deck from a high anchored joint.',
+  };
+  return tips[id] ?? tips.wood;
+}
+
+// Estimates one beam's mass from its material and current member length.
+export function memberMass(id, length) {
+  const density = { road: 1.3, wood: 0.8, steel: 2.4, cable: 0.32 };
+  return Math.max(0, length) * (density[id] ?? density.wood);
+}
+
+// Describes current stress as a compact label and readable traffic-light color.
+export function stressState(ratio, compression = false) {
+  const percent = Math.round(Math.max(0, ratio) * 100);
+  const state = ratio >= 1
+    ? 'OVER CAPACITY'
+    : ratio >= 0.8 ? 'CRITICAL'
+      : ratio >= 0.5 ? 'LOADED'
+        : ratio >= 0.2 ? 'WORKING'
+          : 'RESTING';
+  return {
+    state,
+    percent,
+    direction: compression ? 'COMPRESSION' : 'TENSION',
+    color: stressColor(ratio, compression),
+  };
+}
+
+// Computes a safe span recommendation for a single unsupported member.
+export function recommendedSpan(id, compression, safety = 0.7) {
+  const material = materialById(id);
+  if (id === 'cable' && compression) return 0;
+  const capacity = compression ? material.compression : material.tension;
+  const stiffness = Math.max(0.05, material.stiffness);
+  const safetyFactor = Math.max(0.2, Math.min(0.95, safety));
+  const strengthSpan = Math.sqrt(capacity * safetyFactor) * 2.4;
+  const stiffnessSpan = stiffness * (compression ? 5.5 : 7.2);
+  return Math.max(1, Math.min(9, Math.min(strengthSpan, stiffnessSpan)));
+}
+
+// Explains which material owns a requested share of the total bridge budget.
+export function compareMaterialsByCost(length, budget) {
+  const result = Object.values(MATERIALS).map((material) => {
+    const cost = Math.ceil(material.cost * Math.max(0, length));
+    const share = budget > 0 ? cost / budget : Infinity;
+    return {
+      id: material.id,
+      name: material.name,
+      cost,
+      budgetPercent: Number.isFinite(share) ? Math.round(share * 100) : 0,
+      tension: material.tension,
+      compression: material.compression,
+      stiffness: material.stiffness,
+    };
+  });
+  return result.sort((a, b) => a.cost - b.cost);
+}
+
+// Describes the load a chosen material should receive in a truss design.
+export function recommendMaterial(load, length, compression = false) {
+  const candidates = Object.values(MATERIALS)
+    .filter((material) => !(material.id === 'cable' && compression))
+    .map((material) => {
+      const capacity = capacityFor(material, length, compression);
+      const excess = Math.max(0, load - capacity);
+      const strengthPenalty = excess * 40;
+      const cost = memberCost(material.id, length);
+      const score = cost + strengthPenalty + (material.id === 'road' ? 12 : 0);
+      return { material: material.id, cost, capacity, score, safe: excess === 0 };
+    });
+  candidates.sort((a, b) => a.score - b.score);
+  return candidates[0] ?? { material: 'wood', cost: memberCost('wood', length), capacity: 0, score: 0, safe: false };
+}
+
+// Returns a human-readable member capacity for the selected force direction.
+export function memberCapacityLabel(id, length, compression = false) {
+  const material = materialById(id);
+  const capacity = capacityFor(material, length, compression);
+  const rounded = Math.round(capacity * 100) / 100;
+  return `${material.name} ${compression ? 'BUCKLING' : 'TENSION'} LIMIT  ${rounded.toFixed(2)}`;
+}
+
+// Totals installed material cost and mass across a selected member list.
+export function summarizeMaterialUse(members, joints) {
+  const byMaterial = {};
+  let totalCost = 0;
+  let totalMass = 0;
+  for (const member of members) {
+    const a = joints.find((joint) => joint.id === member.a);
+    const b = joints.find((joint) => joint.id === member.b);
+    if (!a || !b) continue;
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    const cost = memberCost(member.material, length);
+    const mass = memberMass(member.material, length);
+    totalCost += cost;
+    totalMass += mass;
+    if (!byMaterial[member.material]) byMaterial[member.material] = { count: 0, cost: 0, mass: 0 };
+    byMaterial[member.material].count += 1;
+    byMaterial[member.material].cost += cost;
+    byMaterial[member.material].mass += mass;
+  }
+  return { totalCost, totalMass, byMaterial };
+}
+
+// Produces the four palette swatches and their keyboard labels for the HUD.
+export function materialPalette() {
+  return Object.values(MATERIALS).map((material, index) => ({
+    id: material.id,
+    key: String(index + 1),
+    name: material.name,
+    cost: material.cost,
+    color: material.color,
+    dark: material.dark,
+    texture: material.texture,
+    hint: materialDesignTip(material.id),
+  }));
+}
+
+// Formats a span cost without decimals for the ghost beam readout.
+export function formatMemberCost(id, length) {
+  const cost = memberCost(id, length);
+  return `${cost} CR  •  ${length.toFixed(1)}m ${materialById(id).name.toUpperCase()}`;
+}
