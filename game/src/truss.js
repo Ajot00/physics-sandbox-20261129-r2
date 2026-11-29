@@ -172,6 +172,13 @@ function solveFloor(truss, floorY) {
 // Snaps a member when strain, buckling or repeated damage exceeds capacity.
 export function snapMember(truss, member, reason = 'overload') {
   if (member.broken) return false;
+  const endpoints = memberJoints(truss, member);
+  if (endpoints.a && endpoints.b) {
+    member._ax = endpoints.a.x;
+    member._ay = endpoints.a.y;
+    member._bx = endpoints.b.x;
+    member._by = endpoints.b.y;
+  }
   member.broken = true;
   member.breakReason = reason;
   truss.snapped.push({
