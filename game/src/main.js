@@ -73,6 +73,7 @@ function createActions(state, renderer, ui, canvas) {
     photo: () => savePhoto(canvas, ui),
     clearSelection: () => { state.tools.ghost = null; },
     selectJoint: (point) => selectBuildPoint(point, state, ui),
+    selectMaterial: (material) => selectMaterial(material, state, ui),
     onEdit: () => showObjective(ui, 'MEMBER ADDED  •  TRIANGLES SHARE THE LOAD'),
     message: (text) => showObjective(ui, text),
   };
@@ -310,6 +311,10 @@ function installScene(scene, mode, state, renderer, ui) {
 
 // Changes the active construction material and highlights its price.
 function selectMaterial(material, state, ui) {
+  if (state.scene.allowedMaterials && !state.scene.allowedMaterials.includes(material)) {
+    showObjective(ui, `${material.toUpperCase()} UNLOCKS IN A LATER CHALLENGE`);
+    return;
+  }
   state.tools.selected = material;
   state.tools.mode = 'beam';
   const prices = { road: 4, wood: 2, steel: 6, cable: 3 };
