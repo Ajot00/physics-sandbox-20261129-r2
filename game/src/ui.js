@@ -97,10 +97,10 @@ function drawMaterialToolbar(context, scene, state, ui) {
   drawPanel(context, 14, 86, 146, 330, 'rgba(250,235,211,0.9)', 16);
   drawText(context, 'MATERIALS', 28, 111, 11, '#654634', '900');
   const choices = [
-    { id: 'road', key: '1', name: 'Road', price: 7, color: '#baaa8a', icon: 'road' },
-    { id: 'wood', key: '2', name: 'Wood', price: 3, color: '#bc7944', icon: 'wood' },
-    { id: 'steel', key: '3', name: 'Steel', price: 8, color: '#86acbb', icon: 'steel' },
-    { id: 'cable', key: '4', name: 'Cable', price: 4, color: '#d7b855', icon: 'cable' },
+    { id: 'road', key: '1', name: 'Road', price: 4, color: '#baaa8a', icon: 'road' },
+    { id: 'wood', key: '2', name: 'Wood', price: 2, color: '#bc7944', icon: 'wood' },
+    { id: 'steel', key: '3', name: 'Steel', price: 6, color: '#86acbb', icon: 'steel' },
+    { id: 'cable', key: '4', name: 'Cable', price: 3, color: '#d7b855', icon: 'cable' },
   ];
   let y = 127;
   for (const choice of choices) {
