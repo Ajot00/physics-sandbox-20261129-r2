@@ -108,7 +108,7 @@ function updateGame(state, ui, delta) {
   const scene = state.scene;
   scene.testTime += delta;
   if (scene.mode === 'demolition') stepDemolition(scene, delta);
-  if (scene.mode === 'challenge' && scene.challengeId === 6) applyQuake(scene, state);
+  if (scene.mode === 'challenge' && scene.challengeId === 6) applyQuake(scene, state, ui);
   if (scene.mode === 'challenge' && scene.challengeId === 8 && scene.testTime > 2.5) {
     const gust = Math.sin(scene.testTime * 1.9) * 0.38;
     applyWindField(scene.truss, gust, scene.testTime * 1.7);
@@ -148,7 +148,7 @@ function updateGame(state, ui, delta) {
 }
 
 // Adds a short directional shake to the quake mission.
-function applyQuake(scene, state) {
+function applyQuake(scene, state, ui) {
   const vehiclesCrossed = scene.vehicles.length > 0 && scene.vehicles.every((vehicle) => vehicle.crossed);
   if (!vehiclesCrossed) {
     scene.truss.wind = 0;
@@ -157,7 +157,7 @@ function applyQuake(scene, state) {
   if (scene.quakeStartedAt === undefined) {
     scene.quakeStartedAt = scene.testTime;
     scene.quakeInitialSnaps = scene.truss.snapped.length;
-    showObjective(state.ui ?? buildToolbar(), 'QUAKE!  •  KEEP EVERY MEMBER CONNECTED FOR TWO SECONDS');
+    showObjective(ui, 'QUAKE!  •  KEEP EVERY MEMBER CONNECTED FOR TWO SECONDS');
   }
   const elapsed = scene.testTime - scene.quakeStartedAt;
   if (elapsed >= 2.2) {
