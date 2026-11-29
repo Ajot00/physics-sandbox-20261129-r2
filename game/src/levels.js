@@ -2,6 +2,7 @@
 import { seededRandom, randomBetween } from './random.js';
 import { CHALLENGES, challengeById } from './challenges.js';
 import { addMember, createJoint, createTruss } from './truss.js';
+import { memberCost } from './materials.js';
 import { createVehicle } from './vehicle.js';
 
 const SCENES = {
@@ -104,10 +105,10 @@ function buildTrussBracing(scene, material = 'wood') {
     addMember(scene.truss, bottom[index], upper[index], material);
     if (index > 0) addMember(scene.truss, upper[index - 1], upper[index], material);
     const left = index === 0 ? joints[0] : bottom[index - 1];
-    addMember(scene.truss, left, upper[index], material);
-    if (index < bottom.length - 1) addMember(scene.truss, upper[index], bottom[index + 1], material);
+    const right = index === bottom.length - 1 ? joints[joints.length - 1] : bottom[index + 1];
+    if (index % 2 === 0) addMember(scene.truss, left, upper[index], material);
+    else addMember(scene.truss, upper[index], right, material);
   }
-  addMember(scene.truss, joints[joints.length - 1], upper[upper.length - 1], material);
   scene.upperJoints = upper;
 }
 
@@ -133,7 +134,7 @@ function buildCableStays(scene, material = 'steel') {
 export function buildReferenceBridge(scene, challenge) {
   const spacing = challenge.gap > 20 ? 2.5 : 2;
   buildRoadDeck(scene, spacing);
-  const primary = challenge.id === 1 ? 'wood' : 'steel';
+  const primary = [2, 3, 6].includes(challenge.id) ? 'steel' : 'wood';
   buildTrussBracing(scene, primary);
   if (challenge.id >= 4) buildCableStays(scene, challenge.id === 4 ? 'wood' : 'steel');
   if (challenge.id === 5) {
@@ -143,8 +144,7 @@ export function buildReferenceBridge(scene, challenge) {
   scene.spent = scene.truss.members.reduce((total, member) => {
     const a = scene.truss.joints.find((joint) => joint.id === member.a);
     const b = scene.truss.joints.find((joint) => joint.id === member.b);
-    const cost = member.material === 'road' ? 7 : member.material === 'wood' ? 3 : member.material === 'steel' ? 8 : 4;
-    return total + Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * cost);
+    return total + memberCost(member.material, Math.hypot(b.x - a.x, b.y - a.y));
   }, 0);
   return scene;
 }
